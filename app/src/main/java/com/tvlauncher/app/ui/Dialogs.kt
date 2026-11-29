@@ -4,6 +4,13 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.KeyEvent
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
@@ -103,16 +110,17 @@ fun AppMenuDialog(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
             )
-            PanelRow(stringResource(R.string.menu_open), onOpen, Modifier.focusRequester(first))
+            PanelRow(stringResource(R.string.menu_open), onOpen, Modifier.focusRequester(first), icon = R.drawable.bi_play_fill)
             PanelRow(
                 stringResource(if (isPinned) R.string.menu_unpin else R.string.menu_pin),
                 onTogglePin,
+                icon = if (isPinned) R.drawable.bi_star_fill else R.drawable.bi_star,
             )
             if (isPinned) {
-                PanelRow(stringResource(R.string.menu_move), onStartMove)
+                PanelRow(stringResource(R.string.menu_move), onStartMove, icon = R.drawable.bi_arrow_left_right)
             }
-            PanelRow(stringResource(R.string.menu_hide), onHide)
-            PanelRow(stringResource(R.string.menu_app_info), onInfo)
+            PanelRow(stringResource(R.string.menu_hide), onHide, icon = R.drawable.bi_eye_slash)
+            PanelRow(stringResource(R.string.menu_app_info), onInfo, icon = R.drawable.bi_info_circle)
         }
     }
     RequestFocusOnce(first)
@@ -178,6 +186,11 @@ fun SettingsDialog(
                 PanelRow(
                     text = stringResource(label) + "  ·  " + (tipPrices[tier] ?: tier.fallbackPrice),
                     onClick = { context.findActivity()?.let { tipJar.launch(it, tier) } },
+                    icon = when (tier) {
+                        TipJar.Tier.SMALL -> R.drawable.bi_cup_hot
+                        TipJar.Tier.MEDIUM -> R.drawable.bi_heart
+                        TipJar.Tier.LARGE -> R.drawable.bi_gift
+                    },
                 )
             }
 
@@ -186,9 +199,10 @@ fun SettingsDialog(
                 val selected = mode == sortMode
                 val label = stringResource(mode.labelRes())
                 PanelRow(
-                    text = (if (selected) "●  " else "○  ") + label,
+                    text = label,
                     onClick = { onSort(mode) },
                     modifier = if (mode == SortMode.entries.first()) Modifier.focusRequester(first) else Modifier,
+                    icon = if (selected) R.drawable.bi_record_circle_fill else R.drawable.bi_circle,
                 )
             }
 
@@ -204,7 +218,7 @@ fun SettingsDialog(
                 }
             } else {
                 items(hiddenApps, key = { "h:" + it.key }) { app ->
-                    PanelRow(stringResource(R.string.settings_show, app.label), { onUnhide(app) })
+                    PanelRow(stringResource(R.string.settings_show, app.label), { onUnhide(app) }, icon = R.drawable.bi_eye)
                 }
             }
 
@@ -222,12 +236,13 @@ fun SettingsDialog(
                         else R.string.settings_default_launcher_no
                     ),
                     onClick = onSetDefaultLauncher,
+                    icon = if (isDefaultLauncher) R.drawable.bi_house_check_fill else R.drawable.bi_house,
                 )
             }
-            item { PanelRow(stringResource(R.string.settings_key_mapping), onOpenKeyMapping) }
-            item { PanelRow(stringResource(R.string.settings_clear_usage), onClearUsage) }
-            item { PanelRow(stringResource(R.string.settings_network), onNetwork) }
-            item { PanelRow(stringResource(R.string.settings_system), onSystem) }
+            item { PanelRow(stringResource(R.string.settings_key_mapping), onOpenKeyMapping, icon = R.drawable.bi_controller) }
+            item { PanelRow(stringResource(R.string.settings_clear_usage), onClearUsage, icon = R.drawable.bi_trash3) }
+            item { PanelRow(stringResource(R.string.settings_network), onNetwork, icon = R.drawable.bi_wifi) }
+            item { PanelRow(stringResource(R.string.settings_system), onSystem, icon = R.drawable.bi_gear) }
 
             item { PanelTitle(stringResource(R.string.settings_privacy_title)) }
             item {
@@ -325,7 +340,8 @@ fun KeyMappingDialog(
                 ) {
                     item {
                         PanelRow(
-                            text = "🏠  " + stringResource(R.string.key_mapping_action_home),
+                            text = stringResource(R.string.key_mapping_action_home),
+                            icon = R.drawable.bi_house,
                             onClick = {
                                 onSaveMapping(capturedKeyCode, "HOME")
                                 capturedKeyCode = 0
@@ -335,7 +351,8 @@ fun KeyMappingDialog(
                     }
                     items(allApps, key = { "map_app_" + it.key }) { app ->
                         PanelRow(
-                            text = "▶  " + stringResource(R.string.key_mapping_action_app, app.label),
+                            text = stringResource(R.string.key_mapping_action_app, app.label),
+                            icon = R.drawable.bi_play_fill,
                             onClick = {
                                 onSaveMapping(capturedKeyCode, "APP:" + app.packageName)
                                 capturedKeyCode = 0
@@ -344,7 +361,8 @@ fun KeyMappingDialog(
                     }
                     item {
                         PanelRow(
-                            text = "✖  " + stringResource(R.string.key_mapping_delete),
+                            text = stringResource(R.string.key_mapping_delete),
+                            icon = R.drawable.bi_x_circle,
                             onClick = {
                                 onRemoveMapping(capturedKeyCode)
                                 capturedKeyCode = 0
@@ -380,13 +398,15 @@ fun KeyMappingDialog(
                         PanelRow(
                             text = stringResource(R.string.key_mapping_row, keyName, entry.key, actionDesc),
                             onClick = { onRemoveMapping(entry.key) },
+                            icon = R.drawable.bi_controller,
                         )
                     }
                 }
             }
 
             PanelRow(
-                text = "⚙  " + stringResource(R.string.key_mapping_service_enable),
+                text = stringResource(R.string.key_mapping_service_enable),
+                icon = R.drawable.bi_universal_access,
                 // Política de Play: aviso destacado + consentimiento explícito ANTES de ir a Ajustes.
                 onClick = { showDisclosure = true },
             )
@@ -431,8 +451,9 @@ private fun AccessibilityDisclosureDialog(onAccept: () -> Unit, onDecline: () ->
                 text = stringResource(R.string.a11y_disclosure_decline),
                 onClick = onDecline,
                 modifier = Modifier.focusRequester(first),
+                icon = R.drawable.bi_x_circle,
             )
-            PanelRow(stringResource(R.string.a11y_disclosure_accept), onAccept)
+            PanelRow(stringResource(R.string.a11y_disclosure_accept), onAccept, icon = R.drawable.bi_check_circle_fill)
         }
     }
     RequestFocusOnce(first)
@@ -447,8 +468,9 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 @Composable
 private fun ToggleRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
     PanelRow(
-        text = (if (checked) "✓  " else "     ") + stringResource(label),
+        text = stringResource(label),
         onClick = { onChange(!checked) },
+        icon = if (checked) R.drawable.bi_toggle_on else R.drawable.bi_toggle_off,
     )
 }
 
@@ -478,10 +500,11 @@ fun WelcomeDialog(isDefaultLauncher: Boolean, onSetDefault: () -> Unit, onDone: 
                     text = stringResource(R.string.welcome_set_default),
                     onClick = { onDone(); onSetDefault() },
                     modifier = Modifier.focusRequester(first),
+                    icon = R.drawable.bi_house_check_fill,
                 )
                 PanelRow(stringResource(R.string.welcome_later), onDone)
             } else {
-                PanelRow(stringResource(R.string.welcome_start), onDone, Modifier.focusRequester(first))
+                PanelRow(stringResource(R.string.welcome_start), onDone, Modifier.focusRequester(first), icon = R.drawable.bi_hand_thumbs_up)
             }
         }
     }
@@ -499,7 +522,12 @@ private fun PanelTitle(text: String) {
 }
 
 @Composable
-private fun PanelRow(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PanelRow(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+) {
     var isFocused by remember { mutableStateOf(false) }
     var keyPressedDownWhileFocused by remember { mutableStateOf(false) }
     val openTime = remember { System.currentTimeMillis() }
@@ -539,12 +567,25 @@ private fun PanelRow(text: String, onClick: () -> Unit, modifier: Modifier = Mod
             )
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (isFocused) Color.Black else Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        val fg = if (isFocused) Color.Black else Color.White
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // Íconos de Bootstrap Icons (MIT), en el mismo color que el texto.
+            if (icon != null) {
+                Image(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(fg),
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(14.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = fg,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
