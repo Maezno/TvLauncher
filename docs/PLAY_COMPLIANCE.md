@@ -8,11 +8,11 @@ Qué ya cumple el código, qué verificar y qué falta hacer en Play Console. La
 |---|---|
 | Target API | `compileSdk = 36`, `targetSdk = 36` (Android 16). Obligatorio para apps nuevas y actualizaciones desde el 31/08/2026 |
 | Formato | Se publica como **AAB** (`bundleRelease`); sin código nativo → no hay requisito de 64 bits que atender |
-| Permisos | **Ninguno sensible**. Solo `ACCESS_NETWORK_STATE` y `ACCESS_WIFI_STATE` (normales, sin diálogo) para el ícono de red de la home. Sin `INTERNET`, `QUERY_ALL_PACKAGES` (se usa `<queries>` limitado), ni `PACKAGE_USAGE_STATS`. |
+| Permisos | **Ninguno sensible**. Solo `ACCESS_NETWORK_STATE` y `ACCESS_WIFI_STATE` (normales, sin diálogo) para el ícono de red de la home. `INTERNET` y `BILLING` solo para las propinas (Google Play Billing). Sin `QUERY_ALL_PACKAGES` (se usa `<queries>` limitado), ni `PACKAGE_USAGE_STATS`. |
 | Accesibilidad | **TvKeyMappingService** (opcional, lo activa el usuario): configuración mínima (solo `flagRequestFilterKeyEvents`, sin eventos de accesibilidad, `canRetrieveWindowContent=false`, `isAccessibilityTool=false`), sin logs, sin `directBootAware`. **Aviso destacado in-app** con consentimiento explícito (`AccessibilityDisclosureDialog`) antes de abrir Ajustes de accesibilidad. Justificación también en la Política de Privacidad. |
 | Visibilidad de paquetes | `<queries>` solo para apps con intent `LAUNCHER` / `LEANBACK_LAUNCHER` (evita `QUERY_ALL_PACKAGES`, restringido por Play) |
 | Datos del usuario | Nada se recopila ni se envía; todo local y fuera de backup (`allowBackup=false`, reglas de extracción vacías) |
-| Red | Sin permiso de Internet, `usesCleartextTraffic=false` |
+| Red | Internet solo para Google Play Billing (propinas); sin otras conexiones; `usesCleartextTraffic=false` |
 | Android TV | `leanback` requerido, `touchscreen` no requerido, banner 320×180, filtro `LEANBACK_LAUNCHER`, navegación 100 % D‑pad, márgenes de overscan |
 | Launcher | Filtro `HOME`+`DEFAULT`; el usuario elige el launcher (no se fuerza ni se cambia ningún ajuste del sistema) |
 | Seguridad | R8 + recorte de recursos, sin logs en release, `debuggable=false`, 1 sola Activity exportada, intents explícitos con captura de `SecurityException`, Gradle Wrapper con SHA‑256 |
@@ -25,7 +25,8 @@ Qué ya cumple el código, qué verificar y qué falta hacer en Play Console. La
    - **IMPORTANTE:** La sección de *Accesibilidad (AccessibilityService)* es obligatoria para evitar el rechazo.
 2. **Seguridad de los datos (Data safety)**: 
    - "¿La app recopila o comparte datos?": **No**
-   - Cifrado en tránsito: No aplica (no tiene internet)
+   - Cifrado en tránsito: Sí (las propinas pasan por Google Play Billing)
+   - Compras: las procesa Google Play; la app no recopila datos de pago
 3. **App access**: "Toda la funcionalidad está disponible sin acceso especial".
 4. **Ads**: La aplicación **No contiene anuncios**.
 5. **Target audience**: 13+ / adultos. Marcar explícitamente que *no* está orientada a niños (para evitar los rigurosos requisitos del programa Designed for Families).
@@ -54,4 +55,4 @@ Qué ya cumple el código, qué verificar y qué falta hacer en Play Console. La
 ## 4. Mantenimiento y Seguridad
 - Revisar dependencias cada semestre (`./gradlew lintRelease` avisa de versiones nuevas).
 - El Target SDK deberá subirse a 37 cuando Play lo exija (habitualmente agosto de cada año).
-- No agregar el permiso `INTERNET` ni SDKs de terceros de analíticas; mantendrá el "Data Safety" limpio y facilitará la aprobación futura.
+- No agregar SDKs de terceros de analíticas ni otras conexiones fuera de Google Play Billing; mantendrá el "Data Safety" limpio y facilitará la aprobación futura.

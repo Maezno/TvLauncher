@@ -41,13 +41,13 @@
     <string name="accessibility_service_summary">Mapeo de botones del control remoto</string>
     <string name="key_mapping_row">Botón %1$s (%2$d) ➔ %3$s</string>
     <string name="a11y_disclosure_title">Uso del servicio de accesibilidad</string>
-    <string name="a11y_disclosure_text">Para que los botones del control funcionen aunque estés en otra app, AeroLaunch usa la API de servicio de accesibilidad de Android.\n\nEl servicio solo detecta qué botón físico del control se pulsa y ejecuta la acción que configuraste (abrir el inicio o una app). No lee el contenido de la pantalla ni lo que escribís, no guarda las teclas pulsadas y no envía ningún dato: la app no tiene acceso a Internet.\n\nPodés desactivarlo cuando quieras en Ajustes › Accesibilidad.</string>
+    <string name="a11y_disclosure_text">Para que los botones del control funcionen aunque estés en otra app, AeroLaunch usa la API de servicio de accesibilidad de Android.\n\nEl servicio solo detecta qué botón físico del control se pulsa y ejecuta la acción que configuraste (abrir el inicio o una app). No lee el contenido de la pantalla ni lo que escribís, no guarda las teclas pulsadas y no envía ningún dato.\n\nPodés desactivarlo cuando quieras en Ajustes › Accesibilidad.</string>
     <string name="a11y_disclosure_accept">Acepto, ir a Ajustes de accesibilidad</string>
     <string name="a11y_disclosure_decline">No, gracias</string>
     <string name="settings_default_launcher_yes">✓ Launcher predeterminado: Sí</string>
     <string name="settings_default_launcher_no">Establecer como launcher predeterminado</string>
     <string name="settings_privacy_title">Privacidad</string>
-    <string name="settings_privacy_text">Este launcher no tiene acceso a Internet, publicidad, analíticas ni cuentas. Solo consulta el tipo de conexión y la intensidad de la señal para mostrar el ícono de red. Las favoritas, el orden y los usos se guardan solo en este dispositivo y nunca salen de él.</string>
+    <string name="settings_privacy_text">Este launcher no tiene publicidad, analíticas, seguimiento ni cuentas. Usa Internet solo para las propinas opcionales, que procesa Google Play; no envía datos tuyos a ningún servidor. Consulta el tipo de conexión y la intensidad de la señal solo para mostrar el ícono de red. Las favoritas, el orden y los usos se guardan solo en este dispositivo y nunca salen de él.</string>
     <string name="cannot_open">No se pudo abrir %1$s</string>
     <string name="net_wifi">Wi-Fi</string>
     <string name="net_ethernet">Ethernet</string>
@@ -66,4 +66,11 @@ Consejo: mantené apretado OK sobre cualquier app para agregarla a favoritas, mo
     <string name="welcome_later">Ahora no</string>
     <string name="welcome_start">Empezar</string>
     <string name="tv_inputs">Entradas</string>
+    <string name="tip_title">Apoyar AeroLaunch</string>
+    <string name="tip_text">AeroLaunch es gratis y no tiene publicidad. Si te gusta, podés dejar una propina opcional: no desbloquea nada, todo sigue igual.</string>
+    <string name="tip_small">☕  Propina chica</string>
+    <string name="tip_medium">🍕  Propina mediana</string>
+    <string name="tip_large">🍽  Propina grande</string>
+    <string name="tip_thanks">¡Muchas gracias por tu apoyo!</string>
+    <string name="tip_unavailable">Las propinas no están disponibles en este momento</string>
 </resources>

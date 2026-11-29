@@ -19,7 +19,14 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <!--
-        Ningún otro permiso: no INTERNET, no QUERY_ALL_PACKAGES, no PACKAGE_USAGE_STATS,
+        INTERNET y BILLING los agrega la librería de Google Play Billing, solo para las
+        propinas opcionales: la app no hace otras conexiones, ni analíticas ni seguimiento.
+        Se declara acá para que quede explícito.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!--
+        Ningún otro permiso: no QUERY_ALL_PACKAGES, no PACKAGE_USAGE_STATS,
         no REQUEST_DELETE_PACKAGES. La lista de apps se obtiene con <queries>
         (visibilidad de paquetes acotada a apps lanzables).
     -->

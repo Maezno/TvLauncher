@@ -41,13 +41,13 @@
     <string name="accessibility_service_summary">Remote control button mapping</string>
     <string name="key_mapping_row">Button %1$s (%2$d) ➔ %3$s</string>
     <string name="a11y_disclosure_title">Accessibility service use</string>
-    <string name="a11y_disclosure_text">To make remote buttons work even while you are in another app, AeroLaunch uses the Android Accessibility Service API.\n\nThe service only detects which physical remote button is pressed and runs the action you configured (open the home screen or an app). It does not read screen content or what you type, does not store key presses and does not send any data: the app has no Internet access.\n\nYou can turn it off at any time in Settings › Accessibility.</string>
+    <string name="a11y_disclosure_text">To make remote buttons work even while you are in another app, AeroLaunch uses the Android Accessibility Service API.\n\nThe service only detects which physical remote button is pressed and runs the action you configured (open the home screen or an app). It does not read screen content or what you type, does not store key presses and does not send any data.\n\nYou can turn it off at any time in Settings › Accessibility.</string>
     <string name="a11y_disclosure_accept">I agree, open Accessibility settings</string>
     <string name="a11y_disclosure_decline">No, thanks</string>
     <string name="settings_default_launcher_yes">✓ Default launcher: Yes</string>
     <string name="settings_default_launcher_no">Set as default launcher</string>
     <string name="settings_privacy_title">Privacy</string>
-    <string name="settings_privacy_text">This launcher has no Internet access, ads, analytics or accounts. It only checks the connection type and signal strength to show the network icon. Favorites, order and launch counts are stored only on this device and never leave it.</string>
+    <string name="settings_privacy_text">This launcher has no ads, analytics, tracking or accounts. It uses the Internet only for optional tips, which Google Play processes; it does not send your data to any server. It checks the connection type and signal strength only to show the network icon. Favorites, order and launch counts are stored only on this device and never leave it.</string>
     <string name="cannot_open">Couldn\'t open %1$s</string>
     <string name="net_wifi">Wi-Fi</string>
     <string name="net_ethernet">Ethernet</string>
@@ -66,4 +66,11 @@ Tip: hold OK on any app to add it to favorites, move it or hide it.</string>
     <string name="welcome_later">Not now</string>
     <string name="welcome_start">Get started</string>
     <string name="tv_inputs">Inputs</string>
+    <string name="tip_title">Support AeroLaunch</string>
+    <string name="tip_text">AeroLaunch is free and has no ads. If you like it, you can leave an optional tip: it unlocks nothing, everything stays the same.</string>
+    <string name="tip_small">☕  Small tip</string>
+    <string name="tip_medium">🍕  Medium tip</string>
+    <string name="tip_large">🍽  Large tip</string>
+    <string name="tip_thanks">Thank you so much for your support!</string>
+    <string name="tip_unavailable">Tips are not available right now</string>
 </resources>

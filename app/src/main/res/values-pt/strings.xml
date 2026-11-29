@@ -41,13 +41,13 @@
     <string name="accessibility_service_summary">Mapeamento de botões do controle remoto</string>
     <string name="key_mapping_row">Botão %1$s (%2$d) ➔ %3$s</string>
     <string name="a11y_disclosure_title">Uso do serviço de acessibilidade</string>
-    <string name="a11y_disclosure_text">Para que os botões do controle funcionem mesmo quando você está em outro app, o AeroLaunch usa a API do Serviço de Acessibilidade do Android.\n\nO serviço só detecta qual botão físico do controle foi pressionado e executa a ação que você configurou (abrir a tela inicial ou um app). Ele não lê o conteúdo da tela nem o que você digita, não armazena os botões pressionados e não envia nenhum dado: o app não tem acesso à Internet.\n\nVocê pode desativá-lo a qualquer momento em Configurações › Acessibilidade.</string>
+    <string name="a11y_disclosure_text">Para que os botões do controle funcionem mesmo quando você está em outro app, o AeroLaunch usa a API do Serviço de Acessibilidade do Android.\n\nO serviço só detecta qual botão físico do controle foi pressionado e executa a ação que você configurou (abrir a tela inicial ou um app). Ele não lê o conteúdo da tela nem o que você digita, não armazena os botões pressionados e não envia nenhum dado.\n\nVocê pode desativá-lo a qualquer momento em Configurações › Acessibilidade.</string>
     <string name="a11y_disclosure_accept">Concordo, abrir configurações de Acessibilidade</string>
     <string name="a11y_disclosure_decline">Não, obrigado</string>
     <string name="settings_default_launcher_yes">✓ Launcher padrão: Sim</string>
     <string name="settings_default_launcher_no">Definir como launcher padrão</string>
     <string name="settings_privacy_title">Privacidade</string>
-    <string name="settings_privacy_text">Este launcher não tem acesso à Internet, anúncios, análises nem contas. Ele só consulta o tipo de conexão e a intensidade do sinal para mostrar o ícone de rede. Favoritos, ordem e contagem de uso ficam apenas neste dispositivo e nunca saem dele.</string>
+    <string name="settings_privacy_text">Este launcher não tem anúncios, análises, rastreamento nem contas. Ele usa a Internet só para as gorjetas opcionais, processadas pelo Google Play; não envia seus dados a nenhum servidor. Ele consulta o tipo de conexão e a intensidade do sinal só para mostrar o ícone de rede. Favoritos, ordem e contagem de uso ficam apenas neste dispositivo e nunca saem dele.</string>
     <string name="cannot_open">Não foi possível abrir %1$s</string>
     <string name="net_wifi">Wi-Fi</string>
     <string name="net_ethernet">Ethernet</string>
@@ -64,4 +64,11 @@
     <string name="welcome_later">Agora não</string>
     <string name="welcome_start">Começar</string>
     <string name="tv_inputs">Entradas</string>
+    <string name="tip_title">Apoiar o AeroLaunch</string>
+    <string name="tip_text">O AeroLaunch é gratuito e não tem anúncios. Se você gosta, pode deixar uma gorjeta opcional: ela não desbloqueia nada, tudo continua igual.</string>
+    <string name="tip_small">☕  Gorjeta pequena</string>
+    <string name="tip_medium">🍕  Gorjeta média</string>
+    <string name="tip_large">🍽  Gorjeta grande</string>
+    <string name="tip_thanks">Muito obrigado pelo seu apoio!</string>
+    <string name="tip_unavailable">As gorjetas não estão disponíveis no momento</string>
 </resources>

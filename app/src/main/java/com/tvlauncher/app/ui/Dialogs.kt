@@ -1,6 +1,11 @@
 package com.tvlauncher.app.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.view.KeyEvent
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +51,7 @@ import com.tvlauncher.app.data.AppEntry
 import com.tvlauncher.app.data.SortMode
 import com.tvlauncher.app.data.UiPref
 import com.tvlauncher.app.data.UiPrefs
+import com.tvlauncher.app.data.TipJar
 import com.tvlauncher.app.service.KeyCapture
 
 @Composable
@@ -128,11 +135,52 @@ fun SettingsDialog(
     onPref: (UiPref, Boolean) -> Unit,
 ) {
     val first = remember { FocusRequester() }
+    val context = LocalContext.current
+    // Propinas: Billing se conecta solo mientras el panel está abierto.
+    val tipJar = remember(context) { TipJar(context) }
+    DisposableEffect(tipJar) {
+        tipJar.connect()
+        onDispose { tipJar.disconnect() }
+    }
+    val tipPrices by tipJar.prices.collectAsState()
+    val tipEvent by tipJar.events.collectAsState()
+    val thanks = stringResource(R.string.tip_thanks)
+    val unavailable = stringResource(R.string.tip_unavailable)
+    LaunchedEffect(tipEvent) {
+        when (tipEvent) {
+            TipJar.Event.Thanks -> Toast.makeText(context, thanks, Toast.LENGTH_LONG).show()
+            TipJar.Event.Unavailable -> Toast.makeText(context, unavailable, Toast.LENGTH_SHORT).show()
+            null -> return@LaunchedEffect
+        }
+        tipJar.consumeEvent()
+    }
     PanelDialog(onDismiss, width = 640) {
         LazyColumn(
             modifier = Modifier.heightIn(max = 520.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            // Apoyo opcional arriba, como en QubitExplorer. El foco inicial sigue en "Ordenar".
+            item { PanelTitle(stringResource(R.string.tip_title)) }
+            item {
+                Text(
+                    stringResource(R.string.tip_text),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LauncherColors.TextDim,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+                )
+            }
+            items(TipJar.Tier.entries.toList(), key = { "tip:" + it.name }) { tier ->
+                val label = when (tier) {
+                    TipJar.Tier.SMALL -> R.string.tip_small
+                    TipJar.Tier.MEDIUM -> R.string.tip_medium
+                    TipJar.Tier.LARGE -> R.string.tip_large
+                }
+                PanelRow(
+                    text = stringResource(label) + "  ·  " + (tipPrices[tier] ?: tier.fallbackPrice),
+                    onClick = { context.findActivity()?.let { tipJar.launch(it, tier) } },
+                )
+            }
+
             item { PanelTitle(stringResource(R.string.settings_sort)) }
             items(SortMode.entries.toList(), key = { it.name }) { mode ->
                 val selected = mode == sortMode
@@ -388,6 +436,12 @@ private fun AccessibilityDisclosureDialog(onAccept: () -> Unit, onDecline: () ->
         }
     }
     RequestFocusOnce(first)
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable

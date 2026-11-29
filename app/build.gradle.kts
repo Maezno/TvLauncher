@@ -103,4 +103,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // Instala los Baseline Profiles (propios y de Compose) también fuera de Play (sideload / tvbox).
     implementation(libs.androidx.profileinstaller)
+
+    // Propinas opcionales (Google Play Billing). La billing trae una Fragment vieja: se fija una actual.
+    implementation(libs.billing)
+    implementation(libs.androidx.fragment)
 }
