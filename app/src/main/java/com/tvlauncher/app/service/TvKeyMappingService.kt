@@ -28,11 +28,15 @@ class TvKeyMappingService : AccessibilityService() {
 
     // Copia en memoria de los mapeos: onKeyEvent corre en el hilo principal por cada tecla
     // del sistema, así que nunca debe tocar disco ni bloquear.
+    // Botones cuya pulsación se capturó y cuyo "soltar" todavía no llegó (solo hilo principal).
+    private val swallowUp = HashSet<Int>()
+
     @Volatile
     private var keyMappings: Map<Int, String> = emptyMap()
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        KeyCapture.serviceConnected = true
         val app = application as? TvLauncherApp ?: return
         scope.launch {
             app.container.store.snapshot
@@ -44,6 +48,18 @@ class TvKeyMappingService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
+        // Soltar de un botón capturado: algunos (Netflix) abren su app al soltarse, así que el
+        // ACTION_UP también se consume aunque el diálogo ya haya dejado de escuchar.
+        if (event.action == KeyEvent.ACTION_UP && swallowUp.remove(keyCode)) return true
+        // Diálogo de mapeo esperando un botón: se entrega ese botón (también los que el sistema
+        // atiende antes que las apps, como Netflix o Prime Video) y no llega a nadie más.
+        if (KeyCapture.listening && !KeyCapture.isNavigationKey(keyCode)) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                swallowUp.add(keyCode)
+                if (event.repeatCount == 0) KeyCapture.offer(keyCode)
+            }
+            return true
+        }
         val isAppsKey = keyCode == KeyEvent.KEYCODE_ALL_APPS || event.scanCode == XIAOMI_APPS_SCANCODE
         val action = keyMappings[keyCode]
         if (!isAppsKey && action == null) return false
@@ -88,7 +104,14 @@ class TvKeyMappingService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    override fun onUnbind(intent: Intent?): Boolean {
+        KeyCapture.serviceConnected = false
+        KeyCapture.listening = false
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
+        KeyCapture.serviceConnected = false
         scope.cancel()
         super.onDestroy()
     }

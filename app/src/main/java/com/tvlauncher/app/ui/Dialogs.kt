@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,6 +45,7 @@ import com.tvlauncher.app.data.AppEntry
 import com.tvlauncher.app.data.SortMode
 import com.tvlauncher.app.data.UiPref
 import com.tvlauncher.app.data.UiPrefs
+import com.tvlauncher.app.service.KeyCapture
 
 @Composable
 private fun PanelDialog(onDismiss: () -> Unit, width: Int, content: @Composable () -> Unit) {
@@ -207,6 +209,22 @@ fun KeyMappingDialog(
     var capturedKeyName by remember { mutableStateOf("") }
     var showDisclosure by remember { mutableStateOf(false) }
 
+    // Con el servicio activo, él captura el botón (incluidos los que atiende el sistema). Se
+    // escucha solo mientras no hay un botón detectado y el aviso no está abierto.
+    val listening = capturedKeyCode == 0 && !showDisclosure
+    DisposableEffect(listening) {
+        KeyCapture.listening = listening
+        onDispose { KeyCapture.listening = false }
+    }
+    LaunchedEffect(Unit) {
+        KeyCapture.captured.collect { code ->
+            if (capturedKeyCode == 0) {
+                capturedKeyCode = code
+                capturedKeyName = KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
+            }
+        }
+    }
+
     PanelDialog(onDismiss, width = 640) {
         Column(
             modifier = Modifier
@@ -214,11 +232,8 @@ fun KeyMappingDialog(
                 .onKeyEvent { keyEvent ->
                     if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
                         val code = keyEvent.nativeKeyEvent.keyCode
-                        // No capturar teclas esenciales de navegación del diálogo
-                        if (code != KeyEvent.KEYCODE_BACK && code != KeyEvent.KEYCODE_DPAD_CENTER &&
-                            code != KeyEvent.KEYCODE_DPAD_UP && code != KeyEvent.KEYCODE_DPAD_DOWN &&
-                            code != KeyEvent.KEYCODE_DPAD_LEFT && code != KeyEvent.KEYCODE_DPAD_RIGHT
-                        ) {
+                        // Respaldo sin servicio: solo ve los botones comunes. No captura navegación.
+                        if (capturedKeyCode == 0 && !KeyCapture.isNavigationKey(code)) {
                             capturedKeyCode = code
                             capturedKeyName = KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
                             return@onKeyEvent true
