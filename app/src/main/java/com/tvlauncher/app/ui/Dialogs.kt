@@ -42,6 +42,8 @@ import androidx.tv.material3.Text
 import com.tvlauncher.app.R
 import com.tvlauncher.app.data.AppEntry
 import com.tvlauncher.app.data.SortMode
+import com.tvlauncher.app.data.UiPref
+import com.tvlauncher.app.data.UiPrefs
 
 @Composable
 private fun PanelDialog(onDismiss: () -> Unit, width: Int, content: @Composable () -> Unit) {
@@ -120,6 +122,8 @@ fun SettingsDialog(
     onOpenKeyMapping: () -> Unit,
     onSystem: () -> Unit,
     onNetwork: () -> Unit,
+    prefs: UiPrefs,
+    onPref: (UiPref, Boolean) -> Unit,
 ) {
     val first = remember { FocusRequester() }
     PanelDialog(onDismiss, width = 640) {
@@ -153,6 +157,12 @@ fun SettingsDialog(
                     PanelRow(stringResource(R.string.settings_show, app.label), { onUnhide(app) })
                 }
             }
+
+            item { PanelTitle(stringResource(R.string.settings_appearance)) }
+            item { ToggleRow(R.string.pref_last_app_first, prefs.lastAppFirst) { onPref(UiPref.LAST_APP_FIRST, it) } }
+            item { ToggleRow(R.string.pref_show_sort, prefs.showSortButton) { onPref(UiPref.SHOW_SORT_BUTTON, it) } }
+            item { ToggleRow(R.string.pref_plain_background, prefs.plainBackground) { onPref(UiPref.PLAIN_BACKGROUND, it) } }
+            item { ToggleRow(R.string.pref_nav_sound, prefs.navSound) { onPref(UiPref.NAV_SOUND, it) } }
 
             item { PanelTitle("") }
             item {
@@ -360,6 +370,50 @@ private fun AccessibilityDisclosureDialog(onAccept: () -> Unit, onDecline: () ->
                 modifier = Modifier.focusRequester(first),
             )
             PanelRow(stringResource(R.string.a11y_disclosure_accept), onAccept)
+        }
+    }
+    RequestFocusOnce(first)
+}
+
+@Composable
+private fun ToggleRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    PanelRow(
+        text = (if (checked) "✓  " else "     ") + stringResource(label),
+        onClick = { onChange(!checked) },
+    )
+}
+
+/**
+ * Primera apertura: cómo dejar AeroLaunch como inicio y cómo fijar favoritas. Se muestra una sola
+ * vez; "Ahora no" también la da por vista (se puede elegir después en Ajustes).
+ */
+@Composable
+fun WelcomeDialog(isDefaultLauncher: Boolean, onSetDefault: () -> Unit, onDone: () -> Unit) {
+    val first = remember { FocusRequester() }
+    PanelDialog(onDone, width = 680) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.welcome_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
+                modifier = Modifier.padding(start = 16.dp, bottom = 4.dp),
+            )
+            Text(
+                text = stringResource(R.string.welcome_text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+            if (!isDefaultLauncher) {
+                PanelRow(
+                    text = stringResource(R.string.welcome_set_default),
+                    onClick = { onDone(); onSetDefault() },
+                    modifier = Modifier.focusRequester(first),
+                )
+                PanelRow(stringResource(R.string.welcome_later), onDone)
+            } else {
+                PanelRow(stringResource(R.string.welcome_start), onDone, Modifier.focusRequester(first))
+            }
         }
     }
     RequestFocusOnce(first)

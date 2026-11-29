@@ -11,7 +11,15 @@
         android:required="false" />
 
     <!--
-        SIN permisos: no INTERNET, no QUERY_ALL_PACKAGES, no PACKAGE_USAGE_STATS,
+        Solo permisos normales (sin diálogo) para mostrar el estado de red en la home:
+        tipo de conexión, barras de señal y si hay internet. No se lee el nombre de la red
+        ni la ubicación, y nada sale del dispositivo.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+    <!--
+        Ningún otro permiso: no INTERNET, no QUERY_ALL_PACKAGES, no PACKAGE_USAGE_STATS,
         no REQUEST_DELETE_PACKAGES. La lista de apps se obtiene con <queries>
         (visibilidad de paquetes acotada a apps lanzables).
     -->

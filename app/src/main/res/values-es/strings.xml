@@ -6,7 +6,6 @@
     <string name="sort_label">Orden: %1$s</string>
     <string name="sort_name">Nombre</string>
     <string name="sort_most_used">Más usadas</string>
-    <string name="sort_recent">Recientes</string>
     <string name="settings">Ajustes</string>
     <string name="loading">Cargando aplicaciones…</string>
     <string name="empty">No se encontraron aplicaciones</string>
@@ -48,9 +47,23 @@
     <string name="settings_default_launcher_yes">✓ Launcher predeterminado: Sí</string>
     <string name="settings_default_launcher_no">Establecer como launcher predeterminado</string>
     <string name="settings_privacy_title">Privacidad</string>
-    <string name="settings_privacy_text">Este launcher no tiene acceso a Internet, ni publicidad, ni analíticas, ni cuentas. Las favoritas, el orden y los contadores de uso se guardan solo en este dispositivo y nunca salen de él.</string>
+    <string name="settings_privacy_text">Este launcher no tiene acceso a Internet, publicidad, analíticas ni cuentas. Solo consulta el tipo de conexión y la intensidad de la señal para mostrar el ícono de red. Las favoritas, el orden y los usos se guardan solo en este dispositivo y nunca salen de él.</string>
     <string name="cannot_open">No se pudo abrir %1$s</string>
+    <string name="net_wifi">Wi-Fi</string>
+    <string name="net_ethernet">Ethernet</string>
+    <string name="net_no_internet">Sin internet</string>
+    <string name="net_disconnected">Sin conexión</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="pref_last_app_first">Mostrar primero la última app abierta</string>
+    <string name="pref_show_sort">Mostrar el botón Orden en la pantalla principal</string>
+    <string name="pref_plain_background">Fondo liso (sin el color de la app seleccionada)</string>
+    <string name="pref_nav_sound">Sonido al navegar</string>
+    <string name="welcome_title">Te damos la bienvenida a AeroLaunch</string>
+    <string name="welcome_text">Para que el botón Home del control abra AeroLaunch, elegila como launcher predeterminado.
 
-    <string name="hero_never">Todavía no la abriste</string>
-    <string name="hero_meta">Abierta %1$s · %2$d veces</string>
+Consejo: mantené apretado OK sobre cualquier app para agregarla a favoritas, moverla u ocultarla.</string>
+    <string name="welcome_set_default">Elegir como predeterminado</string>
+    <string name="welcome_later">Ahora no</string>
+    <string name="welcome_start">Empezar</string>
+    <string name="tv_inputs">Entradas</string>
 </resources>

@@ -8,7 +8,7 @@ Qué ya cumple el código, qué verificar y qué falta hacer en Play Console. La
 |---|---|
 | Target API | `compileSdk = 36`, `targetSdk = 36` (Android 16). Obligatorio para apps nuevas y actualizaciones desde el 31/08/2026 |
 | Formato | Se publica como **AAB** (`bundleRelease`); sin código nativo → no hay requisito de 64 bits que atender |
-| Permisos | **Ninguno sensible**. Sin `INTERNET`, `QUERY_ALL_PACKAGES` (se usa `<queries>` limitado), ni `PACKAGE_USAGE_STATS`. |
+| Permisos | **Ninguno sensible**. Solo `ACCESS_NETWORK_STATE` y `ACCESS_WIFI_STATE` (normales, sin diálogo) para el ícono de red de la home. Sin `INTERNET`, `QUERY_ALL_PACKAGES` (se usa `<queries>` limitado), ni `PACKAGE_USAGE_STATS`. |
 | Accesibilidad | **TvKeyMappingService** (opcional, lo activa el usuario): configuración mínima (solo `flagRequestFilterKeyEvents`, sin eventos de accesibilidad, `canRetrieveWindowContent=false`, `isAccessibilityTool=false`), sin logs, sin `directBootAware`. **Aviso destacado in-app** con consentimiento explícito (`AccessibilityDisclosureDialog`) antes de abrir Ajustes de accesibilidad. Justificación también en la Política de Privacidad. |
 | Visibilidad de paquetes | `<queries>` solo para apps con intent `LAUNCHER` / `LEANBACK_LAUNCHER` (evita `QUERY_ALL_PACKAGES`, restringido por Play) |
 | Datos del usuario | Nada se recopila ni se envía; todo local y fuera de backup (`allowBackup=false`, reglas de extracción vacías) |

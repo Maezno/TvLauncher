@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -19,7 +20,8 @@ import java.io.IOException
 
 private val Context.launcherDataStore: DataStore<Preferences> by preferencesDataStore(name = "launcher")
 
-enum class SortMode { NAME, MOST_USED, RECENT }
+// Un valor guardado que ya no existe (p. ej. el viejo RECENT) vuelve a NAME al leerse.
+enum class SortMode { NAME, MOST_USED }
 
 @Immutable
 data class Usage(val count: Int, val lastLaunch: Long)
@@ -31,11 +33,24 @@ data class StoreSnapshot(
     val hidden: Set<String> = emptySet(),
     val usage: Map<String, Usage> = emptyMap(),
     val keyMappings: Map<Int, String> = emptyMap(),
+    val prefs: UiPrefs = UiPrefs(),
 )
+
+/** Preferencias visibles en Ajustes › Apariencia. Los valores por defecto son la experiencia base. */
+@Immutable
+data class UiPrefs(
+    val welcomeDone: Boolean = false,
+    val navSound: Boolean = false,
+    val plainBackground: Boolean = false,
+    val showSortButton: Boolean = true,
+    val lastAppFirst: Boolean = true,
+)
+
+enum class UiPref { WELCOME_DONE, NAV_SOUND, PLAIN_BACKGROUND, SHOW_SORT_BUTTON, LAST_APP_FIRST }
 
 /**
  * Único almacenamiento del launcher: archivo privado de la app (DataStore), local,
- * excluido de backups. Guarda orden, favoritas, ocultas y contadores de uso. Nada sale del dispositivo.
+ * excluido de backups. Guarda orden, favoritas, ocultas, contadores de uso y preferencias de apariencia. Nada sale del dispositivo.
  */
 class LauncherStore(context: Context) {
     private val ds = context.applicationContext.launcherDataStore
@@ -47,6 +62,10 @@ class LauncherStore(context: Context) {
 
     suspend fun setSort(mode: SortMode) {
         ds.edit { it[SORT] = mode.name }
+    }
+
+    suspend fun setPref(pref: UiPref, value: Boolean) {
+        ds.edit { it[prefKey(pref)] = value }
     }
 
     suspend fun recordLaunch(key: String) {
@@ -146,11 +165,20 @@ class LauncherStore(context: Context) {
             hidden = this[HIDDEN] ?: emptySet(),
             usage = usage,
             keyMappings = mappings,
+            prefs = UiPrefs(
+                welcomeDone = this[prefKey(UiPref.WELCOME_DONE)] ?: false,
+                navSound = this[prefKey(UiPref.NAV_SOUND)] ?: false,
+                plainBackground = this[prefKey(UiPref.PLAIN_BACKGROUND)] ?: false,
+                showSortButton = this[prefKey(UiPref.SHOW_SORT_BUTTON)] ?: true,
+                lastAppFirst = this[prefKey(UiPref.LAST_APP_FIRST)] ?: true,
+            ),
         )
     }
 
     private fun String?.decodeList(): List<String> =
         this?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
+
+    private fun prefKey(pref: UiPref) = booleanPreferencesKey("pref_" + pref.name.lowercase())
 
     private companion object {
         const val COUNT_PREFIX = "c|"

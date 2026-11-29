@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AeroLaunch</string>
+    <string name="favorites">Favoritos</string>
+    <string name="all_apps">Todos os apps</string>
+    <string name="sort_label">Ordem: %1$s</string>
+    <string name="sort_name">Nome</string>
+    <string name="sort_most_used">Mais usados</string>
+    <string name="settings">Configurações</string>
+    <string name="loading">Carregando apps…</string>
+    <string name="empty">Nenhum app encontrado</string>
+
+    <string name="menu_open">Abrir</string>
+    <string name="menu_pin">Adicionar aos favoritos</string>
+    <string name="menu_unpin">Remover dos favoritos</string>
+    <string name="menu_move">Mover favorito</string>
+    <string name="menu_move_left">Mover para antes</string>
+    <string name="menu_move_right">Mover para depois</string>
+    <string name="menu_hide">Ocultar do launcher</string>
+    <string name="menu_app_info">Informações do app / desinstalar</string>
+
+    <string name="settings_sort">Ordenar apps</string>
+    <string name="settings_hidden">Apps ocultos (selecione para mostrar de novo)</string>
+    <string name="settings_no_hidden">Nenhum app oculto</string>
+    <string name="settings_show">Mostrar: %1$s</string>
+    <string name="settings_clear_usage">Limpar histórico de uso</string>
+    <string name="settings_system">Configurações do sistema</string>
+    <string name="settings_network">Configurações de rede</string>
+    <string name="settings_key_mapping">Mapeamento de botões do controle</string>
+    <string name="key_mapping_title">Mapeamento de botões</string>
+    <string name="key_mapping_listening">Pressione um botão do controle…</string>
+    <string name="key_mapping_btn_detected">Botão detectado: %1$s (código %2$d)</string>
+    <string name="key_mapping_assign_action">Atribuir ação:</string>
+    <string name="key_mapping_action_home">Abrir a tela inicial do launcher</string>
+    <string name="key_mapping_action_app">Abrir %1$s</string>
+    <string name="key_mapping_delete">Remover mapeamento</string>
+    <string name="key_mapping_current">Mapeamentos atuais:</string>
+    <string name="key_mapping_no_mappings">Nenhum botão personalizado</string>
+    <string name="key_mapping_service_enable">Ativar serviço de acessibilidade</string>
+    <string name="accessibility_service_desc">Permite interceptar e remapear os botões do controle remoto em todo o sistema.</string>
+    <string name="accessibility_service_summary">Mapeamento de botões do controle remoto</string>
+    <string name="key_mapping_row">Botão %1$s (%2$d) ➔ %3$s</string>
+    <string name="a11y_disclosure_title">Uso do serviço de acessibilidade</string>
+    <string name="a11y_disclosure_text">Para que os botões do controle funcionem mesmo quando você está em outro app, o AeroLaunch usa a API do Serviço de Acessibilidade do Android.\n\nO serviço só detecta qual botão físico do controle foi pressionado e executa a ação que você configurou (abrir a tela inicial ou um app). Ele não lê o conteúdo da tela nem o que você digita, não armazena os botões pressionados e não envia nenhum dado: o app não tem acesso à Internet.\n\nVocê pode desativá-lo a qualquer momento em Configurações › Acessibilidade.</string>
+    <string name="a11y_disclosure_accept">Concordo, abrir configurações de Acessibilidade</string>
+    <string name="a11y_disclosure_decline">Não, obrigado</string>
+    <string name="settings_default_launcher_yes">✓ Launcher padrão: Sim</string>
+    <string name="settings_default_launcher_no">Definir como launcher padrão</string>
+    <string name="settings_privacy_title">Privacidade</string>
+    <string name="settings_privacy_text">Este launcher não tem acesso à Internet, anúncios, análises nem contas. Ele só consulta o tipo de conexão e a intensidade do sinal para mostrar o ícone de rede. Favoritos, ordem e contagem de uso ficam apenas neste dispositivo e nunca saem dele.</string>
+    <string name="cannot_open">Não foi possível abrir %1$s</string>
+    <string name="net_wifi">Wi-Fi</string>
+    <string name="net_ethernet">Ethernet</string>
+    <string name="net_no_internet">Sem internet</string>
+    <string name="net_disconnected">Sem conexão</string>
+    <string name="settings_appearance">Aparência</string>
+    <string name="pref_last_app_first">Mostrar primeiro o último app aberto</string>
+    <string name="pref_show_sort">Mostrar o botão Ordem na tela inicial</string>
+    <string name="pref_plain_background">Fundo liso (sem a cor do app selecionado)</string>
+    <string name="pref_nav_sound">Som ao navegar</string>
+    <string name="welcome_title">Boas-vindas ao AeroLaunch</string>
+    <string name="welcome_text">Para que o botão Home do controle abra o AeroLaunch, defina-o como launcher padrão.\n\nDica: mantenha OK pressionado em qualquer app para adicioná-lo aos favoritos, movê-lo ou ocultá-lo.</string>
+    <string name="welcome_set_default">Definir como padrão</string>
+    <string name="welcome_later">Agora não</string>
+    <string name="welcome_start">Começar</string>
+    <string name="tv_inputs">Entradas</string>
+</resources>

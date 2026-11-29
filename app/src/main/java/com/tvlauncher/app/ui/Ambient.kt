@@ -1,7 +1,7 @@
 package com.tvlauncher.app.ui
 
-import android.text.format.DateUtils
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,14 +38,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.tvlauncher.app.R
 import com.tvlauncher.app.data.AppEntry
-import com.tvlauncher.app.data.Usage
 
 private val BaseColor = Color(0xFF0A0D14)
 private val DefaultTint = Color(0xFF2B3654)
@@ -81,35 +80,51 @@ fun rememberAmbient(focused: State<AppEntry?>): Ambient {
             target.value = key?.let { loader.peek(it)?.tint }?.let { Color(it) } ?: DefaultTint
         }
     }
-    val tint = animateColorAsState(target.value, tween(320), label = "ambientTint")
+    // La luz nunca se apaga: solo cambia de color, con un fundido largo. animateColorAsState
+    // interpola en Oklab, así que entre dos colores no pasa por un tono apagado ni parpadea.
+    val tint = animateColorAsState(target.value, tween(800, easing = FastOutSlowInEasing), label = "ambientTint")
     return remember { Ambient(tint) }
 }
 
 @Composable
-fun AmbientBackground(ambient: Ambient, modifier: Modifier = Modifier) {
+fun AmbientBackground(ambient: Ambient, modifier: Modifier = Modifier, plain: Boolean = false) {
     Box(
         modifier
             .fillMaxSize()
             .drawWithCache {
                 // Leer tint aquí hace que el caché se reconstruya solo cuando cambia el color.
-                val t = ambient.tint.value
+                // Con fondo liso no se lee: el color de la app enfocada no redibuja nada.
+                val t = if (plain) Color.Transparent else ambient.tint.value
                 val small = Size(AMBIENT_W.toFloat(), AMBIENT_H.toFloat())
                 ambient.canvasScope.draw(this, layoutDirection, Canvas(ambient.bitmap), small) {
                     drawRect(BaseColor)
-                    drawRect(
-                        Brush.radialGradient(
-                            listOf(t.copy(alpha = 0.45f), Color.Transparent),
-                            center = Offset(small.width * 0.78f, -small.height * 0.1f),
-                            radius = small.width * 0.8f,
-                        ),
-                    )
-                    drawRect(
-                        Brush.radialGradient(
-                            listOf(t.copy(alpha = 0.18f), Color.Transparent),
-                            center = Offset(0f, small.height),
-                            radius = small.width * 0.6f,
-                        ),
-                    )
+                    if (!plain) {
+                        // Luz, no un color plano: núcleo más claro (hacia blanco), luego el color de
+                        // la app, y una caída larga hasta desaparecer. Cuelga arriba a la derecha.
+                        val core = lerp(t, Color.White, 0.35f)
+                        drawRect(
+                            Brush.radialGradient(
+                                0f to core.copy(alpha = 0.50f),
+                                0.25f to t.copy(alpha = 0.34f),
+                                0.6f to t.copy(alpha = 0.12f),
+                                1f to Color.Transparent,
+                                center = Offset(small.width * 0.78f, -small.height * 0.15f),
+                                radius = small.width * 1.05f,
+                            ),
+                        )
+                        // Segunda luz, abajo a la izquierda: un tono análogo (vecino, más frío), más tenue.
+                        val comp = analogous(t)
+                        drawRect(
+                            Brush.radialGradient(
+                                0f to lerp(comp, Color.White, 0.2f).copy(alpha = 0.26f),
+                                0.3f to comp.copy(alpha = 0.15f),
+                                0.65f to comp.copy(alpha = 0.05f),
+                                1f to Color.Transparent,
+                                center = Offset(small.width * 0.04f, small.height * 1.12f),
+                                radius = small.width * 0.78f,
+                            ),
+                        )
+                    }
                 }
                 ambient.screenSize = size
                 val dst = IntSize(size.width.toInt(), size.height.toInt())
@@ -189,25 +204,29 @@ private const val AMBIENT_H = 90
 private const val FADE_STEPS = 24
 private const val AMBIENT_SETTLE_MS = 180L
 
+/**
+ * Tono análogo: se corre hasta [ANALOG_SHIFT]° hacia el azul (lado frío de la rueda), con la
+ * saturación y el brillo del original. Rojo → magenta, naranja → rojo, verde → turquesa.
+ */
+private fun analogous(c: Color): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(c.toArgb(), hsv)
+    var d = COOL_HUE - hsv[0]
+    if (d > 180f) d -= 360f
+    if (d < -180f) d += 360f
+    hsv[0] = (hsv[0] + d.coerceIn(-ANALOG_SHIFT, ANALOG_SHIFT) + 360f) % 360f
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+private const val COOL_HUE = 225f
+private const val ANALOG_SHIFT = 35f
+
 @Composable
-fun FocusedInfo(focused: State<AppEntry?>, usage: Map<String, Usage>, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+fun FocusedInfo(focused: State<AppEntry?>, modifier: Modifier = Modifier) {
     val app = focused.value
     Column(modifier.fillMaxWidth().padding(start = 4.dp), verticalArrangement = Arrangement.Bottom) {
         if (app != null) {
-            val u = usage[app.key]
-            val meta = remember(app.key, u) {
-                if (u == null || u.count == 0) {
-                    context.getString(R.string.hero_never)
-                } else {
-                    val ago = DateUtils.getRelativeTimeSpanString(
-                        u.lastLaunch, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS,
-                    )
-                    context.getString(R.string.hero_meta, ago, u.count)
-                }
-            }
             Text(app.label, style = MaterialTheme.typography.headlineLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(meta, style = MaterialTheme.typography.bodyLarge, color = LauncherColors.TextDim, maxLines = 1)
         }
     }
 }

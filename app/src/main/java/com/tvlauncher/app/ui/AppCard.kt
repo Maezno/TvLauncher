@@ -1,5 +1,8 @@
 package com.tvlauncher.app.ui
 
+import android.view.SoundEffectConstants
+import androidx.compose.ui.platform.LocalView
+
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -27,13 +31,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -53,7 +62,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val CardShape = RoundedCornerShape(16.dp)
+/** Sonido de navegación al enfocar tarjetas (Ajustes › Apariencia). */
+val LocalNavSound = staticCompositionLocalOf { false }
+
+private fun iconBackdrop(tint: Int): Brush {
+    val c = Color(tint)
+    return Brush.verticalGradient(listOf(lerp(c, Color.Black, 0.15f), lerp(c, Color.Black, 0.55f)))
+}
+
+private fun focusProgress(scale: Float) = ((scale - 1f) / (FOCUS_SCALE - 1f)).coerceIn(0f, 1f)
+
+private val CardCorner = 16.dp
+private val CardShape = RoundedCornerShape(CardCorner)
+private val FocusBorderWidth = 3.dp
+private val FocusBorderColor = Color(0xF2FFFFFF)
 
 // Brillo especular de la tarjeta enfocada (estilo tvOS): luz suave desde arriba a la izquierda.
 private val SpecularColors = listOf(Color(0x38FFFFFF), Color(0x0AFFFFFF), Color.Transparent)
@@ -63,8 +85,10 @@ private const val FOCUS_SCALE = 1.10f
 
 private val CardOrigin = TransformOrigin(0.5f, 0.6f)
 
-// Curva idéntica a Google TV Leanback para respuesta instantánea de foco
-private val LeanbackFocusEasing = CubicBezierEasing(0.2f, 0.0f, 0.2f, 1.0f)
+// Cambio de foco: más largo y simétrico que la curva Leanback, para que la tarjeta que se va y la
+// que llega se crucen en un fundido en vez de saltar.
+private const val FOCUS_ANIM_MS = 220
+private val FocusEasing = CubicBezierEasing(0.4f, 0.0f, 0.2f, 1.0f)
 
 /**
  * Tarjeta de app estilo tvOS:
@@ -87,16 +111,17 @@ fun AppCard(
     onMoveRight: (() -> Unit)? = null,
     onStopMoving: (() -> Unit)? = null,
     onFocused: (AppEntry) -> Unit = {},
-    badge: String? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val navSound = LocalNavSound.current
+    val view = LocalView.current
     var longPressJob by remember { mutableStateOf<Job?>(null) }
     var longPressTriggered by remember { mutableStateOf(false) }
 
     val animatedScaleState = animateFloatAsState(
         targetValue = if (isMoving) 1.12f else if (isFocused) FOCUS_SCALE else 1.0f,
-        animationSpec = tween(durationMillis = 90, easing = LeanbackFocusEasing),
+        animationSpec = tween(durationMillis = FOCUS_ANIM_MS, easing = FocusEasing),
         label = "cardScale",
     )
 
@@ -160,8 +185,6 @@ fun AppCard(
         }
     }
 
-    val lifted = isFocused || isMoving
-
     Column(
         modifier = modifier
             .zIndex(currentZIndex)
@@ -173,6 +196,8 @@ fun AppCard(
                 .aspectRatio(16f / 9f)
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 .onFocusChanged {
+                    // El sistema decide si suena (respeta "Sonidos del sistema" de Android).
+                    if (it.isFocused && !isFocused && navSound) view.playSoundEffect(SoundEffectConstants.NAVIGATION_DOWN)
                     isFocused = it.isFocused
                     if (it.hasFocus) onFocused(app)
                     if (!it.isFocused) {
@@ -212,29 +237,34 @@ fun AppCard(
                         transformOrigin = CardOrigin
                     }
                     .clip(CardShape)
-                    .background(if (lifted) LauncherColors.CardFocused else LauncherColors.Card)
-                    .drawWithContent {
-                        drawContent()
-                        if (lifted) {
-                            drawRect(Brush.linearGradient(SpecularColors, Offset.Zero, Offset(size.width * 0.7f, size.height)))
-                        }
-                    }
-,
+                    // El logo tapa el fondo: queda fijo. El brillo y el borde van en una capa propia
+                    // (abajo) que solo cambia de opacidad: el fundido no redibuja la tarjeta.
+                    .background(LauncherColors.Card),
             ) {
             AppImage(app)
-            
-            if (badge != null) {
-                Text(
-                    text = badge,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(6.dp)
-                        .background(Color(0x66000000), RoundedCornerShape(50))
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-            }
+
+            // Brillo + borde: se graban una vez; la animación solo mueve el alfa de la capa.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = focusProgress(animatedScaleState.value)
+                        // Alfa aplicado a cada trazo: sin buffer offscreen durante el fundido.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
+                    .drawBehind {
+                        drawRect(Brush.linearGradient(SpecularColors, Offset.Zero, Offset(size.width * 0.7f, size.height)))
+                        val w = FocusBorderWidth.toPx()
+                        val r = CardCorner.toPx() - w / 2f
+                        drawRoundRect(
+                            color = FocusBorderColor,
+                            topLeft = Offset(w / 2f, w / 2f),
+                            size = Size(size.width - w, size.height - w),
+                            cornerRadius = CornerRadius(r, r),
+                            style = Stroke(w),
+                        )
+                    },
+            )
 
             if (isMoving) {
                 Box(
@@ -265,7 +295,7 @@ fun AppCard(
                 .height(22.dp)
                 .graphicsLayer {
                     // Aparece junto con la escala: 0 en reposo, 1 con el foco completo.
-                    alpha = ((animatedScaleState.value - 1f) / (FOCUS_SCALE - 1f)).coerceIn(0f, 1f)
+                    alpha = focusProgress(animatedScaleState.value)
                 },
         )
     }
@@ -286,10 +316,12 @@ private fun AppImage(app: AppEntry) {
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )
+        // Apps sin banner de TV: el icono centrado sobre un degradado de su propio color
+        // (calculado una vez al cargar el icono), como en Apple TV, en vez de un gris plano.
         else -> Box(
             Modifier
                 .fillMaxSize()
-                .background(LauncherColors.Card),
+                .background(remember(img.tint) { iconBackdrop(img.tint) }),
             contentAlignment = Alignment.Center,
         ) {
             Image(

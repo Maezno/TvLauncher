@@ -7,6 +7,8 @@ import com.tvlauncher.app.AppContainer
 import com.tvlauncher.app.data.AppEntry
 import com.tvlauncher.app.data.SortMode
 import com.tvlauncher.app.data.StoreSnapshot
+import com.tvlauncher.app.data.UiPref
+import com.tvlauncher.app.data.UiPrefs
 import com.tvlauncher.app.data.Usage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,12 +33,14 @@ data class HomeUiState(
     val usage: Map<String, Usage> = emptyMap(),
     val keyMappings: Map<Int, String> = emptyMap(),
     val movingAppKey: String? = null,
+    val prefs: UiPrefs = UiPrefs(),
 )
 
 sealed interface Overlay {
     data object None : Overlay
     data object Settings : Overlay
     data object KeyMapping : Overlay
+    data object Welcome : Overlay
     data class Menu(val app: AppEntry) : Overlay
 }
 
@@ -65,6 +69,12 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     val homeSignal: StateFlow<Int> = _homeSignal.asStateFlow()
 
     fun openMenu(app: AppEntry) { _overlay.value = Overlay.Menu(app) }
+    fun openWelcome() { _overlay.value = Overlay.Welcome }
+    fun finishWelcome() {
+        _overlay.value = Overlay.None
+        setPref(UiPref.WELCOME_DONE, true)
+    }
+    fun setPref(pref: UiPref, value: Boolean) { container.appScope.launch { store.setPref(pref, value) } }
     fun openSettings() { _overlay.value = Overlay.Settings }
     fun openKeyMapping() { _overlay.value = Overlay.KeyMapping }
     fun dismissOverlay() { _overlay.value = Overlay.None }
@@ -117,7 +127,7 @@ private fun buildState(
     snap: StoreSnapshot,
     movingKey: String?,
 ): HomeUiState {
-    if (!ready) return HomeUiState(loading = true, sortMode = snap.sortMode, movingAppKey = movingKey)
+    if (!ready) return HomeUiState(loading = true, sortMode = snap.sortMode, movingAppKey = movingKey, prefs = snap.prefs)
 
     val byName = Comparator<AppEntry> { a, b -> primaryCollator.compare(a.label, b.label) }
 
@@ -135,11 +145,12 @@ private fun buildState(
                 if (byTime != 0) byTime else byName.compare(a, b)
             }
         })
-        SortMode.RECENT -> visible.sortedWith(Comparator { a, b ->
-            val byTime = (usage[b.key]?.lastLaunch ?: 0L).compareTo(usage[a.key]?.lastLaunch ?: 0L)
-            if (byTime != 0) byTime else byName.compare(a, b)
-        })
     }
+
+    // "Última app primero": la más reciente encabeza la lista, sin alterar el orden del resto.
+    val last = if (snap.prefs.lastAppFirst) visible.maxByOrNull { usage[it.key]?.lastLaunch ?: 0L }
+        ?.takeIf { (usage[it.key]?.lastLaunch ?: 0L) > 0L } else null
+    val ordered = if (last == null || sorted.firstOrNull() == last) sorted else listOf(last) + (sorted - last)
 
     val byKey = apps.associateBy { it.key }
     val pinned = snap.pinned.mapNotNull { byKey[it] }.filter { it.key !in snap.hidden }
@@ -149,10 +160,11 @@ private fun buildState(
         loading = false,
         sortMode = snap.sortMode,
         pinned = pinned,
-        apps = sorted,
+        apps = ordered,
         hiddenApps = hidden,
         usage = usage,
         keyMappings = snap.keyMappings,
         movingAppKey = movingKey,
+        prefs = snap.prefs,
     )
 }

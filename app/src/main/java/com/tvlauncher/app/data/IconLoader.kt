@@ -137,21 +137,47 @@ class IconLoader(
         return soft to tint
     }
 
-    /** Promedio de una miniatura 8x8 (ignora transparentes), saturación realzada y brillo acotado. */
+    /**
+     * Color de marca del logo, no su promedio: en una miniatura 12x12 cada pixel pesa según su
+     * saturación y brillo, así el rojo de Netflix gana sobre el blanco de fondo y el naranja de
+     * DGO sobre el negro. Si el logo es casi gris, se usa el promedio (también gris).
+     * Se calcula una sola vez por icono, al cargarlo.
+     */
     private fun dominantColor(src: Bitmap): Int {
-        val small = Bitmap.createScaledBitmap(src, 8, 8, true)
-        var r = 0L; var g = 0L; var b = 0L; var n = 0
-        for (y in 0 until 8) for (x in 0 until 8) {
-            val p = small.getPixel(x, y)
+        val n = 12
+        val small = Bitmap.createScaledBitmap(src, n, n, true)
+        val hsv = FloatArray(3)
+        // Histograma de 12 tonos: gana el tono con más peso (promediar naranja y azul daría verde).
+        val binW = DoubleArray(HUE_BINS); val binX = DoubleArray(HUE_BINS); val binY = DoubleArray(HUE_BINS); val binV = DoubleArray(HUE_BINS)
+        var wSum = 0.0
+        var r = 0L; var g = 0L; var b = 0L; var count = 0
+        for (py in 0 until n) for (px in 0 until n) {
+            val p = small.getPixel(px, py)
             if (android.graphics.Color.alpha(p) < 128) continue
-            r += android.graphics.Color.red(p); g += android.graphics.Color.green(p); b += android.graphics.Color.blue(p); n++
+            r += android.graphics.Color.red(p); g += android.graphics.Color.green(p); b += android.graphics.Color.blue(p); count++
+            android.graphics.Color.colorToHSV(p, hsv)
+            val w = (hsv[1] * hsv[2]).toDouble().let { it * it }
+            if (w <= 0.0) continue
+            val a = Math.toRadians(hsv[0].toDouble())
+            val bin = ((hsv[0] / 360f) * HUE_BINS).toInt().coerceIn(0, HUE_BINS - 1)
+            binW[bin] += w; binX[bin] += kotlin.math.cos(a) * w; binY[bin] += kotlin.math.sin(a) * w; binV[bin] += hsv[2] * w
+            wSum += w
         }
         if (small !== src) small.recycle()
-        if (n == 0) return 0xFF2B3654.toInt()
-        val hsv = FloatArray(3)
-        android.graphics.Color.RGBToHSV((r / n).toInt(), (g / n).toInt(), (b / n).toInt(), hsv)
-        hsv[1] = (hsv[1] * 1.15f).coerceIn(0f, 1f)
-        hsv[2] = hsv[2].coerceIn(0.45f, 0.85f)
+        if (count == 0) return 0xFF2B3654.toInt()
+        // Peso medio bajo = logo sin colores vivos: se usa el promedio, apagado.
+        if (wSum / count < 0.02) {
+            android.graphics.Color.RGBToHSV((r / count).toInt(), (g / count).toInt(), (b / count).toInt(), hsv)
+            hsv[1] = hsv[1].coerceAtMost(0.25f)
+            hsv[2] = hsv[2].coerceIn(0.35f, 0.6f)
+            return android.graphics.Color.HSVToColor(hsv)
+        }
+        val top = binW.indices.maxBy { binW[it] }
+        var hue = Math.toDegrees(kotlin.math.atan2(binY[top], binX[top])).toFloat()
+        if (hue < 0f) hue += 360f
+        hsv[0] = hue
+        hsv[1] = 0.6f
+        hsv[2] = (binV[top] / binW[top]).toFloat().coerceIn(0.5f, 0.8f)
         return android.graphics.Color.HSVToColor(hsv)
     }
 
@@ -181,6 +207,7 @@ class IconLoader(
         const val BANNER_W = 320
         const val BANNER_H = 180
         const val ICON_SIZE = 160
+        const val HUE_BINS = 12
 
         fun cacheBytes(): Int {
             val max = Runtime.getRuntime().maxMemory()

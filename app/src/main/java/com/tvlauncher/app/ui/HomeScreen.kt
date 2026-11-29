@@ -123,7 +123,6 @@ private val TvGridBringIntoViewSpec = object : BringIntoViewSpec {
 internal fun SortMode.labelRes(): Int = when (this) {
     SortMode.NAME -> R.string.sort_name
     SortMode.MOST_USED -> R.string.sort_most_used
-    SortMode.RECENT -> R.string.sort_recent
 }
 
 @Composable
@@ -137,9 +136,15 @@ fun HomeRoot(vm: HomeViewModel, actions: LauncherActions) {
     // Un launcher no se "cierra": Atrás vuelve al inicio o sale del modo mover.
     BackHandler(enabled = true) { vm.onHomePressed() }
 
+    // Primera apertura: una sola vez, cuando ya cargó el estado guardado.
+    LaunchedEffect(state.loading, state.prefs.welcomeDone) {
+        if (!state.loading && !state.prefs.welcomeDone && overlay == Overlay.None) vm.openWelcome()
+    }
+
     Box(Modifier.fillMaxSize()) {
         val ambient = rememberAmbient(focused)
-        AmbientBackground(ambient)
+        AmbientBackground(ambient, plain = state.prefs.plainBackground)
+        CompositionLocalProvider(LocalNavSound provides state.prefs.navSound) {
         HomeContent(
             state = state,
             homeSignal = homeSignal,
@@ -147,11 +152,14 @@ fun HomeRoot(vm: HomeViewModel, actions: LauncherActions) {
             ambient = ambient,
             onCycleSort = vm::cycleSort,
             onOpenSettings = vm::openSettings,
+            onNetwork = actions.networkSettings,
+            onOpenInput = { openTvInput(context, it) },
             onLaunch = actions.launch,
             onMenu = vm::openMenu,
             onMovePinned = vm::movePinned,
             onStopMoving = vm::stopMoving,
         )
+        }
     }
 
     when (val o = overlay) {
@@ -170,6 +178,16 @@ fun HomeRoot(vm: HomeViewModel, actions: LauncherActions) {
                 onOpenKeyMapping = vm::openKeyMapping,
                 onSystem = actions.systemSettings,
                 onNetwork = actions.networkSettings,
+                prefs = state.prefs,
+                onPref = vm::setPref,
+            )
+        }
+        Overlay.Welcome -> {
+            val isDefault = remember { Launcher.isDefaultLauncher(context) }
+            WelcomeDialog(
+                isDefaultLauncher = isDefault,
+                onSetDefault = actions.setDefaultLauncher,
+                onDone = vm::finishWelcome,
             )
         }
         Overlay.KeyMapping -> {
@@ -208,12 +226,15 @@ private fun HomeContent(
     ambient: Ambient,
     onCycleSort: () -> Unit,
     onOpenSettings: () -> Unit,
+    onNetwork: () -> Unit,
+    onOpenInput: (TvInput) -> Unit,
     onLaunch: (AppEntry) -> Unit,
     onMenu: (AppEntry) -> Unit,
     onMovePinned: (AppEntry, Int) -> Unit,
     onStopMoving: () -> Unit,
 ) {
     val gridState = rememberLazyGridState()
+    val tvInputs = rememberTvInputs()
     val headerFocus = remember { FocusRequester() }
     val hasContent = !state.loading && state.apps.isNotEmpty()
 
@@ -239,8 +260,8 @@ private fun HomeContent(
 
     // Márgenes seguros de overscan de TV (~5%).
     Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp)) {
-        Header(state.sortMode, onCycleSort, onOpenSettings, headerFocus)
-        FocusedInfo(focused, state.usage, Modifier.fillMaxHeight(0.15f))
+        Header(state.sortMode, state.prefs.showSortButton, onCycleSort, onOpenSettings, onNetwork, headerFocus)
+        FocusedInfo(focused, Modifier.fillMaxHeight(0.15f))
         when {
             state.loading -> CenterMessage(stringResource(R.string.loading))
             state.apps.isEmpty() -> CenterMessage(stringResource(R.string.empty))
@@ -296,9 +317,6 @@ private fun HomeContent(
                                 onMoveRight = { onMovePinned(app, 1) },
                                 onStopMoving = onStopMoving,
                                 onFocused = { focused.value = it },
-                                badge = if (state.sortMode == SortMode.MOST_USED) {
-                                    state.usage[app.key]?.count?.takeIf { it > 0 }?.let { "$it×" }
-                                } else null,
                             )
                         }
                         item(key = "h_all", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
@@ -337,10 +355,16 @@ private fun HomeContent(
                             modifier = cardModifier,
                             focusRequester = if (index < allAppsRequesters.size) allAppsRequesters[index] else null,
                             onFocused = { focused.value = it },
-                            badge = if (state.sortMode == SortMode.MOST_USED) {
-                                state.usage[app.key]?.count?.takeIf { it > 0 }?.let { "$it×" }
-                            } else null,
                         )
+                    }
+                    if (tvInputs.isNotEmpty()) {
+                        item(key = "h_inputs", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
+                            SectionTitle(stringResource(R.string.tv_inputs))
+                        }
+                        items(tvInputs.size, key = { "in:" + tvInputs[it].id }, contentType = { "input" }) { i ->
+                            val input = tvInputs[i]
+                            TvInputCard(input, onClick = { onOpenInput(input) }, modifier = Modifier.padding(bottom = 36.dp))
+                        }
                     }
                 }
             }
@@ -351,19 +375,26 @@ private fun HomeContent(
 @Composable
 private fun Header(
     sortMode: SortMode,
+    showSort: Boolean,
     onCycleSort: () -> Unit,
     onOpenSettings: () -> Unit,
+    onNetwork: () -> Unit,
     headerFocus: FocusRequester,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Clock()
         Spacer(Modifier.weight(1f))
-        PillButton(
-            text = stringResource(R.string.sort_label, stringResource(sortMode.labelRes())),
-            onClick = onCycleSort,
-            focusRequester = headerFocus,
-        )
+        // headerFocus (destino de "arriba" desde la primera fila) va al primer botón visible.
+        NetworkButton(onClick = onNetwork, modifier = if (showSort) Modifier else Modifier.focusRequester(headerFocus))
         Spacer(Modifier.width(12.dp))
+        if (showSort) {
+            PillButton(
+                text = stringResource(R.string.sort_label, stringResource(sortMode.labelRes())),
+                onClick = onCycleSort,
+                focusRequester = headerFocus,
+            )
+            Spacer(Modifier.width(12.dp))
+        }
         PillButton(text = stringResource(R.string.settings), onClick = onOpenSettings)
     }
 }
