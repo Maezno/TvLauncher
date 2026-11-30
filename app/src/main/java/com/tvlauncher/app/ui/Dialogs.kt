@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import android.widget.Toast
+import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -275,17 +276,27 @@ fun KeyMappingDialog(
     // Con el servicio activo, él captura el botón (incluidos los que atiende el sistema). Se
     // escucha solo mientras no hay un botón detectado y el aviso no está abierto.
     val listening = capturedKeyCode == 0 && !showDisclosure
-    DisposableEffect(listening) {
-        KeyCapture.listening = listening
-        onDispose { KeyCapture.listening = false }
+    val ctx = LocalContext.current
+    // El servicio corre en otro proceso: se le avisa por broadcast interno y la escucha se renueva
+    // mientras el diálogo espera (si la app muere, el servicio deja de capturar solo).
+    LaunchedEffect(listening) {
+        if (!listening) return@LaunchedEffect
+        while (true) {
+            KeyCapture.setListening(ctx, true)
+            delay(KeyCapture.LISTEN_RENEW_MS)
+        }
     }
-    LaunchedEffect(Unit) {
-        KeyCapture.captured.collect { code ->
+    DisposableEffect(listening) {
+        onDispose { if (listening) KeyCapture.setListening(ctx, false) }
+    }
+    DisposableEffect(Unit) {
+        val stop = KeyCapture.observeCaptured(ctx) { code ->
             if (capturedKeyCode == 0) {
                 capturedKeyCode = code
                 capturedKeyName = KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
             }
         }
+        onDispose { stop() }
     }
 
     PanelDialog(onDismiss, width = 640) {

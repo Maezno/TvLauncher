@@ -138,6 +138,24 @@ private fun SignalIcon(net: NetStatus, warn: Boolean) {
     val content = androidx.tv.material3.LocalContentColor.current
     val lit = if (warn) WarnColor else content
     val dim = remember(content) { content.copy(alpha = 0.28f) }
+    if (net.kind == NetKind.ETHERNET) {
+        // Conector de cable (RJ45) visto de frente: cuerpo, pestaña y contactos.
+        Canvas(Modifier.size(width = 22.dp, height = 18.dp)) {
+            val s = size.height * 0.12f
+            val w = size.width * 0.72f
+            val h = size.height * 0.62f
+            val left = (size.width - w) / 2f
+            val top = size.height * 0.30f
+            drawRoundRect(lit, Offset(left, top), Size(w, h), androidx.compose.ui.geometry.CornerRadius(s), style = Stroke(s))
+            val tabW = w * 0.42f
+            drawRect(lit, Offset((size.width - tabW) / 2f, top - size.height * 0.18f), Size(tabW, size.height * 0.18f + s / 2f))
+            for (i in 0 until 4) {
+                val x = left + w * (0.22f + 0.187f * i)
+                drawLine(lit, Offset(x, top + h * 0.30f), Offset(x, top + h * 0.62f), s * 0.8f, StrokeCap.Round)
+            }
+        }
+        return
+    }
     Canvas(Modifier.size(width = 22.dp, height = 18.dp)) {
         val stroke = size.height * 0.13f
         val center = Offset(size.width / 2f, size.height - stroke * 0.6f)

@@ -58,7 +58,7 @@ private val DefaultTint = Color(0xFF2B3654)
  * La grilla reutiliza el mismo bitmap para fundir sus bordes ([fadingEdges]).
  */
 @Stable
-class Ambient internal constructor(internal val tint: State<Color>) {
+class Ambient internal constructor(internal val tint: State<Color>, internal val accent: State<Color>) {
     internal val bitmap = ImageBitmap(AMBIENT_W, AMBIENT_H)
     internal val canvasScope = CanvasDrawScope()
     /** Tamaño en pantalla del fondo (raíz); lo escribe [AmbientBackground] al dibujar. */
@@ -83,7 +83,12 @@ fun rememberAmbient(focused: State<AppEntry?>): Ambient {
     // La luz nunca se apaga: solo cambia de color, con un fundido largo. animateColorAsState
     // interpola en Oklab, así que entre dos colores no pasa por un tono apagado ni parpadea.
     val tint = animateColorAsState(target.value, tween(800, easing = FastOutSlowInEasing), label = "ambientTint")
-    return remember { Ambient(tint) }
+    // La luz de abajo se anima por su cuenta hacia el análogo del color FINAL. Derivarla del color
+    // intermedio de la animación hacía saltar el tono al cruzar grises (p. ej. HBO Max → Play Store):
+    // en un gris el tono HSV es inestable y la luz parpadeaba entre colores.
+    val accentTarget = remember(target.value) { analogous(target.value) }
+    val accent = animateColorAsState(accentTarget, tween(800, easing = FastOutSlowInEasing), label = "ambientAccent")
+    return remember { Ambient(tint, accent) }
 }
 
 @Composable
@@ -113,7 +118,7 @@ fun AmbientBackground(ambient: Ambient, modifier: Modifier = Modifier, plain: Bo
                             ),
                         )
                         // Segunda luz, abajo a la izquierda: un tono análogo (vecino, más frío), más tenue.
-                        val comp = analogous(t)
+                        val comp = ambient.accent.value
                         drawRect(
                             Brush.radialGradient(
                                 0f to lerp(comp, Color.White, 0.2f).copy(alpha = 0.26f),

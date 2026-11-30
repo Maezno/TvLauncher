@@ -2,47 +2,49 @@ package com.tvlauncher.app.service
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.os.FileObserver
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import androidx.core.content.ContextCompat
 import com.tvlauncher.app.MainActivity
-import com.tvlauncher.app.TvLauncherApp
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 
 /**
  * Servicio de accesibilidad para interceptar y remapear botones físicos del control remoto
  * (botón de Apps Xiaomi KEYCODE_ALL_APPS=284 / scancode 580, botones de acceso directo, etc.).
+ *
+ * Corre en su propio proceso (":keys"): el sistema retiene cada tecla hasta que el servicio
+ * responde, y en el proceso de la home ese hilo también dibuja, así que las teclas esperaban a
+ * que terminara cada frame (tirones al subir y bajar). Acá el hilo está libre y responde al instante.
  *
  * Solo recibe eventos de teclas: no lee contenido de pantalla ni eventos de accesibilidad,
  * no registra nada en logcat y no guarda las teclas pulsadas.
  */
 class TvKeyMappingService : AccessibilityService() {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    // Copia en memoria de los mapeos: onKeyEvent corre en el hilo principal por cada tecla
-    // del sistema, así que nunca debe tocar disco ni bloquear.
-    // Botones cuya pulsación se capturó y cuyo "soltar" todavía no llegó (solo hilo principal).
-    private val swallowUp = HashSet<Int>()
-
+    // Copia en memoria de los mapeos (leída del espejo que escribe la app): onKeyEvent corre por
+    // cada tecla del sistema, así que nunca toca disco.
     @Volatile
     private var keyMappings: Map<Int, String> = emptyMap()
 
+    // Botones cuya pulsación se capturó y cuyo "soltar" todavía no llegó (solo hilo principal).
+    private val swallowUp = HashSet<Int>()
+
+    private var listenReceiver: BroadcastReceiver? = null
+    private var mappingsObserver: FileObserver? = null
+
     override fun onServiceConnected() {
         super.onServiceConnected()
-        KeyCapture.serviceConnected = true
-        val app = application as? TvLauncherApp ?: return
-        scope.launch {
-            app.container.store.snapshot
-                .map { it.keyMappings }
-                .distinctUntilChanged()
-                .collect { keyMappings = it }
+        keyMappings = MappingsFile.read(this)
+        @Suppress("DEPRECATION")
+        mappingsObserver = object : FileObserver(filesDir.path, MOVED_TO or CLOSE_WRITE) {
+            override fun onEvent(event: Int, path: String?) {
+                if (path == MappingsFile.NAME) keyMappings = MappingsFile.read(this@TvKeyMappingService)
+            }
+        }.also { it.startWatching() }
+        listenReceiver = KeyCapture.serviceReceiver().also {
+            ContextCompat.registerReceiver(this, it, KeyCapture.listenFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
         }
     }
 
@@ -56,7 +58,10 @@ class TvKeyMappingService : AccessibilityService() {
         if (KeyCapture.listening && !KeyCapture.isNavigationKey(keyCode)) {
             if (event.action == KeyEvent.ACTION_DOWN) {
                 swallowUp.add(keyCode)
-                if (event.repeatCount == 0) KeyCapture.offer(keyCode)
+                if (event.repeatCount == 0) {
+                    KeyCapture.stopListening()
+                    KeyCapture.sendCaptured(this, keyCode)
+                }
             }
             return true
         }
@@ -105,14 +110,14 @@ class TvKeyMappingService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
-        KeyCapture.serviceConnected = false
-        KeyCapture.listening = false
+        KeyCapture.stopListening()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
-        KeyCapture.serviceConnected = false
-        scope.cancel()
+        mappingsObserver?.stopWatching()
+        listenReceiver?.let { runCatching { unregisterReceiver(it) } }
+        KeyCapture.stopListening()
         super.onDestroy()
     }
 

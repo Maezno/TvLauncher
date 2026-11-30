@@ -87,8 +87,10 @@
             </intent-filter>
         </activity>
 
+        <!-- Proceso propio: responde a cada tecla sin esperar al hilo que dibuja la home. -->
         <service
             android:name=".service.TvKeyMappingService"
+            android:process=":keys"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
             <intent-filter>

@@ -141,7 +141,8 @@ fun HomeRoot(vm: HomeViewModel, actions: LauncherActions) {
         if (!state.loading && !state.prefs.welcomeDone && overlay == Overlay.None) vm.openWelcome()
     }
 
-    Box(Modifier.fillMaxSize()) {
+    val screenReaderOn = rememberScreenReaderOn()
+    Box(Modifier.fillMaxSize().semanticsOnlyForScreenReader(screenReaderOn)) {
         val ambient = rememberAmbient(focused)
         AmbientBackground(ambient, plain = state.prefs.plainBackground)
         CompositionLocalProvider(LocalNavSound provides state.prefs.navSound) {

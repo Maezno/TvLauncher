@@ -9,19 +9,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.tvlauncher.app.service.MappingsFile
 
 class TvLauncherApp : Application() {
-    lateinit var container: AppContainer
-        private set
-
-    override fun onCreate() {
-        super.onCreate()
-        container = AppContainer(this)
-    }
+    // Perezoso: el proceso ":keys" del servicio de accesibilidad también crea la Application, y
+    // ahí no hace falta (ni conviene) cargar la lista de apps, iconos ni DataStore.
+    private val containerDelegate = lazy { AppContainer(this) }
+    val container: AppContainer by containerDelegate
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (::container.isInitialized) {
+        if (containerDelegate.isInitialized()) {
             container.iconLoader.trimMemory(level)
         }
     }
@@ -37,5 +37,11 @@ class AppContainer(app: Application) {
     init {
         repository.start() // todo el trabajo va a hilos de fondo; onCreate no se bloquea
         appScope.launch { repository.changedPackages.collect { iconLoader.evict(it) } }
+        // Espejo de los mapeos para el proceso del servicio (DataStore es de un solo proceso).
+        appScope.launch(Dispatchers.IO) {
+            store.snapshot.map { it.keyMappings }.distinctUntilChanged().collect {
+                runCatching { MappingsFile.write(app, it) }
+            }
+        }
     }
 }
